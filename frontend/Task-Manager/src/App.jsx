@@ -9,6 +9,9 @@ import CreateTask from './pages/Admin/CreateTask'
 import ManageUsers from './pages/Admin/ManageUsers'
 import ManageTasks from './pages/Admin/ManageTasks'
 import ViewTaskDetail from './pages/Admin/ViewTaskDetail'
+import Analytics from './pages/Admin/Analytics'
+import SocialsData from './pages/Admin/SocialsData'
+import ManageSocials from './pages/Admin/ManageSocials'
 
 import UserDashboard from './pages/User/UserDashboard'
 import MyTasks from './pages/User/MyTasks'
@@ -18,6 +21,9 @@ import CreateTasks from './pages/User/CreateTasks'
 import PrivateRoute from './routes/PrivateRoute'
 import UserProvider, { UserContext } from './context/userContext'
 import { Toaster } from 'react-hot-toast'
+
+
+
 
 const App = () => {
   return (
@@ -35,6 +41,9 @@ const App = () => {
               <Route path='/admin/users' element={<ManageUsers />} />
               <Route path='/admin/create-task' element={<CreateTask />} />
               <Route path='/admin/task-details/:id' element={<ViewTaskDetail />} />
+              <Route path='/admin/analytics' element={<Analytics />} />
+              <Route path='/admin/socials' element={<SocialsData />} />
+              <Route path='/admin/View-socials' element={<ManageSocials />} />
             </Route>
 
             {/* User Routes */}

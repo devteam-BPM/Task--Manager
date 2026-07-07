@@ -34,6 +34,12 @@ export const SIDE_MENU_DATA = [
     },
     {
         id: "05",
+        label: "Social Media Data",
+        icon: LuSquare,
+        path: "/admin/socials"
+    },
+    {
+        id: "06",
         label: "Logout",
         icon: LuLogOut,
         path: "logout"
@@ -60,7 +66,7 @@ export const SIDE_MENU_USER_DATA = [
         path: "/user/create-task"
     },
     {
-        id: "05",
+        id: "06",
         label: "Logout",
         icon: LuLogOut,
         path: "logout"
