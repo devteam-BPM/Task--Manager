@@ -70,9 +70,13 @@ app.use((req, res) => {
     });
 });
 
-// Start Server
-const PORT = process.env.PORT || 8000;
-app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
-    console.log(`Visit http://localhost:${PORT} to test the API`);
-})
+// Start Server (local dev only — Vercel uses the export below)
+if (process.env.NODE_ENV !== 'production') {
+    const PORT = process.env.PORT || 4000;
+    app.listen(PORT, () => {
+        console.log(`Server running on port ${PORT}`);
+        console.log(`Visit http://localhost:${PORT} to test the API`);
+    });
+}
+
+export default app;
