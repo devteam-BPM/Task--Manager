@@ -36,11 +36,23 @@ app.use(
     })
 );
 
-// Connect Database
-connectDB();
-
 // Middleware
 app.use(express.json());
+
+// Database connection middleware for Serverless
+app.use(async (req, res, next) => {
+    if (req.path === '/') return next();
+    try {
+        await connectDB();
+        next();
+    } catch (error) {
+        console.error("Database connection failed for request:", error.message);
+        return res.status(500).json({
+            message: "Database connection failed. Please ensure MongoDB Atlas Network Access has 0.0.0.0/0 whitelisted.",
+            error: error.message
+        });
+    }
+});
 
 
 

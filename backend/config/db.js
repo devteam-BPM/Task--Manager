@@ -1,16 +1,29 @@
 import mongoose from 'mongoose';
 
+let cachedConnection = null;
+
 const connectDB = async () => {
+    // 1 = connected
+    if (mongoose.connection.readyState === 1) {
+        return mongoose.connection;
+    }
+
+    // 2 = connecting
+    if (mongoose.connection.readyState === 2 && cachedConnection) {
+        return cachedConnection;
+    }
+
     try {
-        if (mongoose.connection.readyState === 1) return; // already connected
-        await mongoose.connect(process.env.MONGO_URI, {
-            serverSelectionTimeoutMS: 5000, // fail fast after 5s
-            socketTimeoutMS: 10000,
+        cachedConnection = await mongoose.connect(process.env.MONGO_URI, {
+            serverSelectionTimeoutMS: 5000,
+            socketTimeoutMS: 15000,
         });
         console.log("MongoDB connected");
+        return cachedConnection;
     } catch (err) {
+        cachedConnection = null;
         console.error("Error connecting to MongoDB:", err.message);
-        // Do NOT call process.exit(1) — it kills serverless functions
+        throw err;
     }
 };
 
