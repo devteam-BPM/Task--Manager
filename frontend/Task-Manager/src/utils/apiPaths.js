@@ -6,6 +6,10 @@ export const API_Paths = {
         REGISTER: "/api/auth/register", // Register a new user (Admin or Member)
         LOGIN: "/api/auth/login", // Login a user (Admin or Member) Authenticate user & return JWT token
         GET_PROFILE: "/api/auth/profile", // Get logged-in user details
+        UPDATE_PROFILE: "/api/auth/profile", // Update logged-in user profile
+        FORGOT_PASSWORD: "/api/auth/forgot-password", // Request OTP for password reset
+        VERIFY_OTP: "/api/auth/verify-otp", // Verify OTP
+        RESET_PASSWORD: "/api/auth/reset-password", // Reset password with OTP
     },
     USERS: {
         GET_ALL_USERS: "/api/users", // Get all users (Admin only)

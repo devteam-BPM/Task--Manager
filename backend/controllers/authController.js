@@ -1,6 +1,7 @@
 import User from "../models/User.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import { sendPasswordResetOtpEmail } from "../utils/mailer.js";
 
 //generate JWT Token
 const generateToken = (userId) => {
@@ -112,18 +113,32 @@ const updateUserProfile = async (req, res) => {
             return res.status(404).json({message: "User Not Found"});
         }
 
-        //Update User Data
-        user.name = req.body.name || user.name;
-        user.email = req.body.email || user.email;
-        user.profileImageUrl = req.body.profileImageUrl || user.profileImageUrl;
+        // If email is being changed, check if already in use by another user
+        if (req.body.email && req.body.email.toLowerCase().trim() !== user.email.toLowerCase()) {
+            const emailTaken = await User.findOne({
+                email: req.body.email.toLowerCase().trim(),
+                _id: { $ne: req.user._id }
+            });
+            if (emailTaken) {
+                return res.status(400).json({ message: "Email is already in use by another account" });
+            }
+            user.email = req.body.email.toLowerCase().trim();
+        }
+
+        // Update User Data
+        if (req.body.name) user.name = req.body.name.trim();
+        if (req.body.profileImageUrl !== undefined) user.profileImageUrl = req.body.profileImageUrl;
 
         if (req.body.password) {
+            if (req.body.password.length < 6) {
+                return res.status(400).json({ message: "Password must be at least 6 characters" });
+            }
             const salt = await bcrypt.genSalt(10);
             const hashedPassword = await bcrypt.hash(req.body.password, salt);
             user.password = hashedPassword;
         }
 
-        //Save User
+        // Save User
         const updatedUser = await user.save();
 
         res.status(200).json({
@@ -137,6 +152,141 @@ const updateUserProfile = async (req, res) => {
     } catch (error) {
         res.status(500).json({message: "Server Error", error: error.message});
     }
-}
+};
 
-export { registerUser, loginUser, getUserProfile, updateUserProfile };
+// @desc Request Password Reset OTP
+// @route POST /api/auth/forgot-password
+// @access Public
+const forgotPassword = async (req, res) => {
+    try {
+        const { email } = req.body;
+
+        if (!email) {
+            return res.status(400).json({ message: "Please provide an email address" });
+        }
+
+        const normalizedEmail = email.toLowerCase().trim();
+        const user = await User.findOne({ email: normalizedEmail });
+
+        if (!user) {
+            return res.status(404).json({ message: "No account found with this email address" });
+        }
+
+        // Generate 6-digit numeric OTP
+        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+        const otpExpiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes from now
+
+        user.resetOtp = otp;
+        user.resetOtpExpire = otpExpiry;
+        await user.save();
+
+        // Send email via SMTP
+        try {
+            await sendPasswordResetOtpEmail(user.email, user.name, otp);
+        } catch (mailError) {
+            console.error("Failed to send OTP email:", mailError.message);
+            // We don't rollback since OTP is generated; in dev mode mailer might log to console
+        }
+
+        res.status(200).json({
+            success: true,
+            message: "Password reset OTP sent to your email",
+            email: user.email,
+        });
+    } catch (error) {
+        res.status(500).json({ message: "Server error generating OTP", error: error.message });
+    }
+};
+
+// @desc Verify Reset OTP
+// @route POST /api/auth/verify-otp
+// @access Public
+const verifyResetOtp = async (req, res) => {
+    try {
+        const { email, otp } = req.body;
+
+        if (!email || !otp) {
+            return res.status(400).json({ message: "Email and OTP are required" });
+        }
+
+        const normalizedEmail = email.toLowerCase().trim();
+        const user = await User.findOne({ email: normalizedEmail });
+
+        if (!user) {
+            return res.status(404).json({ message: "User not found" });
+        }
+
+        if (!user.resetOtp || user.resetOtp !== otp.trim()) {
+            return res.status(400).json({ message: "Invalid verification code" });
+        }
+
+        if (!user.resetOtpExpire || user.resetOtpExpire < Date.now()) {
+            return res.status(400).json({ message: "OTP has expired. Please request a new one." });
+        }
+
+        res.status(200).json({
+            success: true,
+            message: "OTP verified successfully",
+        });
+    } catch (error) {
+        res.status(500).json({ message: "Server error verifying OTP", error: error.message });
+    }
+};
+
+// @desc Reset Password using OTP
+// @route POST /api/auth/reset-password
+// @access Public
+const resetPassword = async (req, res) => {
+    try {
+        const { email, otp, newPassword } = req.body;
+
+        if (!email || !otp || !newPassword) {
+            return res.status(400).json({ message: "Email, OTP, and new password are required" });
+        }
+
+        if (newPassword.length < 6) {
+            return res.status(400).json({ message: "Password must be at least 6 characters" });
+        }
+
+        const normalizedEmail = email.toLowerCase().trim();
+        const user = await User.findOne({ email: normalizedEmail });
+
+        if (!user) {
+            return res.status(404).json({ message: "User not found" });
+        }
+
+        if (!user.resetOtp || user.resetOtp !== otp.trim()) {
+            return res.status(400).json({ message: "Invalid verification code" });
+        }
+
+        if (!user.resetOtpExpire || user.resetOtpExpire < Date.now()) {
+            return res.status(400).json({ message: "OTP has expired. Please request a new one." });
+        }
+
+        // Hash new password
+        const salt = await bcrypt.genSalt(10);
+        user.password = await bcrypt.hash(newPassword, salt);
+
+        // Clear OTP fields
+        user.resetOtp = null;
+        user.resetOtpExpire = null;
+        await user.save();
+
+        res.status(200).json({
+            success: true,
+            message: "Password reset successful! You can now log in with your new password.",
+        });
+    } catch (error) {
+        res.status(500).json({ message: "Server error resetting password", error: error.message });
+    }
+};
+
+export { 
+    registerUser, 
+    loginUser, 
+    getUserProfile, 
+    updateUserProfile, 
+    forgotPassword, 
+    verifyResetOtp, 
+    resetPassword 
+};

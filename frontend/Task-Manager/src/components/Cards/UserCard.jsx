@@ -1,21 +1,28 @@
 import React from 'react'
 import { MdDelete } from 'react-icons/md'
+import { LuPencil } from 'react-icons/lu'
 
-const UserCard = ({userInfo, onDelete}) => {
+const UserCard = ({userInfo, onDelete, onEdit}) => {
   return (
     <div className='user-card p-4 bg-white rounded-lg shadow-md border border-gray-100 hover:shadow-lg transition-shadow duration-200'>
       <div className='flex items-center justify-between mb-4'>
         <div className='flex items-center gap-3'>
-          <img 
-            src={userInfo?.profileImageUrl} 
-            alt={`${userInfo?.name} Avatar`}
-            className='w-12 h-12 rounded-full border-2 border-white object-cover' 
-          />
+          {userInfo?.profileImageUrl ? (
+            <img 
+              src={userInfo?.profileImageUrl} 
+              alt={`${userInfo?.name} Avatar`}
+              className='w-12 h-12 rounded-full border-2 border-white object-cover shadow-sm' 
+            />
+          ) : (
+            <div className='w-12 h-12 rounded-full bg-blue-100 text-primary flex items-center justify-center font-semibold text-base border-2 border-white shadow-sm'>
+              {userInfo?.name ? userInfo.name.charAt(0).toUpperCase() : "U"}
+            </div>
+          )}
 
           <div>
             <p className='text-sm font-medium text-gray-800'>{userInfo?.name}</p>
             <p className='text-xs text-gray-500'>{userInfo?.email}</p>
-            <span className={`inline-block px-2 py-1 text-xs font-medium rounded-full mt-1 ${
+            <span className={`inline-block px-2 py-0.5 text-[11px] font-medium rounded-full mt-1 ${
               userInfo?.role === 'admin' 
                 ? 'bg-blue-100 text-blue-800' 
                 : 'bg-green-100 text-green-800'
@@ -25,14 +32,25 @@ const UserCard = ({userInfo, onDelete}) => {
           </div>
         </div>
 
-        {/* Delete Button */}
-        <button
-          onClick={onDelete}
-          className='p-2 text-red-500 hover:bg-red-50 rounded-full transition-colors duration-200 hover:text-red-700'
-          title="Delete User"
-        >
-          <MdDelete className='text-lg' />
-        </button>
+        {/* Action Buttons */}
+        <div className='flex items-center gap-1'>
+          {onEdit && (
+            <button
+              onClick={onEdit}
+              className='p-2 text-slate-500 hover:text-primary hover:bg-blue-50 rounded-full transition-colors cursor-pointer'
+              title="Edit Member"
+            >
+              <LuPencil className='text-base' />
+            </button>
+          )}
+          <button
+            onClick={onDelete}
+            className='p-2 text-red-500 hover:bg-red-50 rounded-full transition-colors duration-200 hover:text-red-700 cursor-pointer'
+            title="Delete User"
+          >
+            <MdDelete className='text-lg' />
+          </button>
+        </div>
       </div>
 
       <div className='flex items-end gap-3'>

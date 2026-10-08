@@ -1,4 +1,6 @@
 import Task from "../models/Task.js";
+import User from "../models/User.js";
+import { sendTaskAssignedEmail } from "../utils/mailer.js";
 
 // @desc  GET all tasks (admin: all, user: only assigned tasks)
 // @route  GET /api/tasks/
@@ -117,6 +119,33 @@ const createTask = async (req, res) => {
             todoChecklist,
             status,
         });
+
+        // Send email notification to all assigned team members
+        if (Array.isArray(assignedTo) && assignedTo.length > 0) {
+            try {
+                const assignedUsers = await User.find({ _id: { $in: assignedTo } }).select('name email');
+                const creatorName = req.user?.name || 'A team manager';
+
+                assignedUsers.forEach((member) => {
+                    if (member.email) {
+                        sendTaskAssignedEmail({
+                            toEmail: member.email,
+                            memberName: member.name,
+                            taskTitle: title,
+                            projectName,
+                            priority,
+                            dueDate,
+                            assignedByName: creatorName,
+                        }).catch((err) => {
+                            console.error(`Failed to send assignment notification to ${member.email}:`, err.message);
+                        });
+                    }
+                });
+            } catch (notifyErr) {
+                console.error("Error dispatching assignment emails:", notifyErr.message);
+            }
+        }
+
         res.status(201).json({message:"Task created successfully", task});
     } catch (error) {
         res.status(500).json({ message: "Server Error", error: error.message });
@@ -129,6 +158,13 @@ const createTask = async (req, res) => {
 const updateTask = async (req, res) => {
     try {
         const { title, description, projectName,  priority, domain, dueDate, assignedTo, attachments, todoChecklist, status } = req.body;
+        
+        // Find existing task to check newly assigned members
+        const existingTask = await Task.findById(req.params.id);
+        if (!existingTask) return res.status(404).json({ message: "Task not found" });
+
+        const previousAssignedIds = (existingTask.assignedTo || []).map(id => id.toString());
+
         const task = await Task.findByIdAndUpdate(req.params.id, {
             title,          
             description,
@@ -141,7 +177,39 @@ const updateTask = async (req, res) => {
             todoChecklist,
             status,         
         }, { new: true });
-        if (!task) return res.status(404).json({ message: "Task not found" });
+
+        // If new members were assigned during update, notify them
+        if (Array.isArray(assignedTo) && assignedTo.length > 0) {
+            const newlyAssignedIds = assignedTo.filter(
+                (id) => !previousAssignedIds.includes(id.toString())
+            );
+
+            if (newlyAssignedIds.length > 0) {
+                try {
+                    const newlyAssignedUsers = await User.find({ _id: { $in: newlyAssignedIds } }).select('name email');
+                    const updaterName = req.user?.name || 'A team manager';
+
+                    newlyAssignedUsers.forEach((member) => {
+                        if (member.email) {
+                            sendTaskAssignedEmail({
+                                toEmail: member.email,
+                                memberName: member.name,
+                                taskTitle: task.title,
+                                projectName: task.projectName,
+                                priority: task.priority,
+                                dueDate: task.dueDate,
+                                assignedByName: updaterName,
+                            }).catch((err) => {
+                                console.error(`Failed to send update assignment notification to ${member.email}:`, err.message);
+                            });
+                        }
+                    });
+                } catch (notifyErr) {
+                    console.error("Error dispatching newly assigned emails:", notifyErr.message);
+                }
+            }
+        }
+
         res.status(200).json({message: "Task updated successfully", task});
     } catch (error) {
         res.status(500).json({ message: "Server Error", error: error.message });

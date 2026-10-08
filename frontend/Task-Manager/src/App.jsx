@@ -3,6 +3,8 @@ import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-
 
 import Login from './pages/Auth/Login'
 import SignUp from './pages/Auth/SignUp'
+import ForgotPassword from './pages/Auth/ForgotPassword'
+import Profile from './pages/Profile/Profile'
 
 import Dashboard from './pages/Admin/Dashboard'
 import CreateTask from './pages/Admin/CreateTask'
@@ -33,6 +35,7 @@ const App = () => {
           <Routes>
             <Route path='/login' element={<Login />} />
             <Route path='/signup' element={<SignUp />} />
+            <Route path='/forgot-password' element={<ForgotPassword />} />
 
             {/* Admin Routes */}
             <Route element= {<PrivateRoute allowedRoles={['admin']}/>}>
@@ -44,14 +47,16 @@ const App = () => {
               <Route path='/admin/analytics' element={<Analytics />} />
               <Route path='/admin/socials' element={<SocialsData />} />
               <Route path='/admin/View-socials' element={<ManageSocials />} />
+              <Route path='/admin/profile' element={<Profile />} />
             </Route>
 
             {/* User Routes */}
             <Route element= {<PrivateRoute allowedRoles={['user']}/>}>
-            <Route path='/user/dashboard' element={<UserDashboard />} />
-            <Route path='/user/tasks' element={<MyTasks />} />
-            <Route path='/user/create-task' element={<CreateTasks/>} />
-            <Route path='/user/task-details/:id' element={<ViewTaskDetails />} />
+              <Route path='/user/dashboard' element={<UserDashboard />} />
+              <Route path='/user/tasks' element={<MyTasks />} />
+              <Route path='/user/create-task' element={<CreateTasks/>} />
+              <Route path='/user/task-details/:id' element={<ViewTaskDetails />} />
+              <Route path='/user/profile' element={<Profile />} />
             </Route>
 
             {/* Default Route */}

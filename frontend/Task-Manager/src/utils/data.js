@@ -5,6 +5,7 @@ import {
     LuSquarePlus,
     LuLogOut,
     LuSquare,
+    LuUser,
 } from  "react-icons/lu";
 
 export const SIDE_MENU_DATA = [
@@ -40,6 +41,12 @@ export const SIDE_MENU_DATA = [
     },
     {
         id: "06",
+        label: "Profile",
+        icon: LuUser,
+        path: "/admin/profile"
+    },
+    {
+        id: "07",
         label: "Logout",
         icon: LuLogOut,
         path: "logout"
@@ -66,7 +73,13 @@ export const SIDE_MENU_USER_DATA = [
         path: "/user/create-task"
     },
     {
-        id: "06",
+        id: "04",
+        label: "Profile",
+        icon: LuUser,
+        path: "/user/profile"
+    },
+    {
+        id: "05",
         label: "Logout",
         icon: LuLogOut,
         path: "logout"

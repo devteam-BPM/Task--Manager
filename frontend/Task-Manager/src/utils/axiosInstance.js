@@ -3,7 +3,7 @@ import {API_BASE_URL} from './apiPaths.js';
 
 const axiosInstance = axios.create({
     baseURL: API_BASE_URL,
-    timeout: 10000,
+    timeout: 30000, // 30s to handle Vercel cold starts
     headers: {
         'Content-Type': 'application/json',
         Accept: "application/json"

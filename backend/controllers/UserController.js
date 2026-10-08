@@ -87,4 +87,46 @@ const deleteUser = async (req, res) => {
     }
 };
 
-export {getUsers, getUserById, deleteUser};
+// @desc  Update a user by ID (admin only)
+// @route PUT /api/users/:id
+// @access Private (Admin)
+const updateUser = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const user = await User.findById(id);
+        if (!user) {
+            return res.status(404).json({ message: "User not found" });
+        }
+
+        const { name, email, profileImageUrl, role } = req.body;
+
+        if (email && email.toLowerCase().trim() !== user.email.toLowerCase()) {
+            const emailTaken = await User.findOne({
+                email: email.toLowerCase().trim(),
+                _id: { $ne: id }
+            });
+            if (emailTaken) {
+                return res.status(400).json({ message: "Email is already in use by another account" });
+            }
+            user.email = email.toLowerCase().trim();
+        }
+
+        if (name) user.name = name.trim();
+        if (profileImageUrl !== undefined) user.profileImageUrl = profileImageUrl;
+        if (role && ["admin", "member"].includes(role)) user.role = role;
+
+        const updatedUser = await user.save();
+        res.json({
+            _id: updatedUser._id,
+            name: updatedUser.name,
+            email: updatedUser.email,
+            role: updatedUser.role,
+            profileImageUrl: updatedUser.profileImageUrl,
+            message: "User updated successfully"
+        });
+    } catch (error) {
+        res.status(500).json({ message: "Server error updating user", error: error.message });
+    }
+};
+
+export { getUsers, getUserById, deleteUser, updateUser };
