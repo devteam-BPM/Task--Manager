@@ -7,3 +7,8 @@ node_modules/
 
 .DS_Store
 backend/uploads/*
+node_modules/
+.env
+.DS_Store
+backend/uploads/*
+!backend/uploads/.gitkeep
