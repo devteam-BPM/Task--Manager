@@ -5,6 +5,7 @@ import axiosInstance from '../../utils/axiosInstance';
 import { API_Paths } from '../../utils/apiPaths';
 import { LuFileSpreadsheet } from 'react-icons/lu';
 import TaskStatusTabs from '../../components/TaskStatusTabs';
+import PersonFilter from '../../components/PersonFilter';
 import TaskCard from '../../components/Cards/TaskCard';
 import toast from 'react-hot-toast';
 import Modal from '../../components/Modal';
@@ -13,7 +14,6 @@ import DeleteAlert from '../../components/layouts/DeleteAlert';
 const ManageTasks = () => {
 
   const [allTasks, setAllTasks] = useState([]);
-  const [tabs, setTabs] = useState([]);
   const [filterStatus, setFilterStatus] = useState("All");
   const [selectedPerson, setSelectedPerson] = useState("All");
   
@@ -25,28 +25,11 @@ const ManageTasks = () => {
   const location = useLocation();
 
   const getAllTasks = async () => {
-    try{
-      const response = await axiosInstance.get(API_Paths.TASKS.GET_ALL_TASKS, {
-        params: {
-          status: filterStatus === "All" ? "" : filterStatus
-        },
-      });
-
+    try {
+      const response = await axiosInstance.get(API_Paths.TASKS.GET_ALL_TASKS);
       setAllTasks(response.data?.tasks?.length > 0 ? response.data.tasks : []);
-
-      // Map statusSummary data with fixed labels and order
-      const statusSummary = response.data?.statusSummary || {};
-
-      const statusArray = [
-        { label: "All", count: statusSummary.all || 0},
-        {label: "Pending", count: statusSummary.pendingTasks || 0},
-        {label: "In Progress", count: statusSummary.inProgressTasks || 0},
-        {label: "Completed", count: statusSummary.completedTasks || 0}
-      ];
-
-      setTabs(statusArray);
-    } catch (error){
-      console.log("Error fetching users:", error)
+    } catch (error) {
+      console.log("Error fetching tasks:", error);
     }
   };
 
@@ -180,28 +163,27 @@ const ManageTasks = () => {
   };
 
   useEffect(() => {
-    getAllTasks(filterStatus);
-    
-    // Set up an interval to refresh tasks periodically (optional)
+    getAllTasks();
+
+    // Refresh tasks periodically
     const intervalId = setInterval(() => {
-      getAllTasks(filterStatus);
-    }, 30000); // Refresh every 30 seconds
+      getAllTasks();
+    }, 30000);
 
     return () => {
       clearInterval(intervalId);
     };
-  }, [filterStatus]);
+  }, []);
 
   // Handle refresh when coming back from edit page
   useEffect(() => {
     if (location.state?.refresh) {
-      getAllTasks(filterStatus);
-      // Clear the refresh state
+      getAllTasks();
       window.history.replaceState({}, document.title);
     }
-  }, [location.state, filterStatus]);
+  }, [location.state]);
 
-  // Build a sorted list of unique assigned people for the filter dropdown.
+  // Build a sorted list of unique assigned people across all tasks.
   const peopleMap = new Map();
   allTasks.forEach((task) => {
     task.assignedTo?.forEach((user) => {
@@ -214,66 +196,70 @@ const ManageTasks = () => {
     a.name.localeCompare(b.name)
   );
 
-  // Filter by selected person, then sort newest first.
-  const visibleTasks = allTasks
-    .filter(
-      (task) =>
-        selectedPerson === "All" ||
-        task.assignedTo?.some((user) => user?._id === selectedPerson)
-    )
+  // Filter by selected person first so status tab counts reflect that person.
+  const personFilteredTasks = allTasks.filter(
+    (task) =>
+      selectedPerson === "All" ||
+      task.assignedTo?.some((user) => user?._id === selectedPerson)
+  );
+
+  const tabs = [
+    { label: "All", count: personFilteredTasks.length },
+    {
+      label: "Pending",
+      count: personFilteredTasks.filter((t) => t.status === "Pending").length,
+    },
+    {
+      label: "In Progress",
+      count: personFilteredTasks.filter((t) => t.status === "In Progress").length,
+    },
+    {
+      label: "Completed",
+      count: personFilteredTasks.filter((t) => t.status === "Completed").length,
+    },
+  ];
+
+  // Then filter by active status tab and sort newest first.
+  const visibleTasks = personFilteredTasks
+    .filter((task) => filterStatus === "All" || task.status === filterStatus)
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
   return (
     <DashboardLayout activeMenu="Manage Tasks">
         <div className='my-5'>
-          <div className='flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 lg:gap-8'>
-            <div className='flex items-center justify-between gap-3'>
-              <h2 className='text-xl md:text-xl font-medium'>My Tasks</h2>
+          <div className='flex items-center justify-between gap-3'>
+            <h2 className='text-xl md:text-2xl font-medium text-gray-900'>My Tasks</h2>
 
-              <button 
-                className='flex lg:hidden download-btn'
-                onClick={handleDownloadReport}
-              >
-                <LuFileSpreadsheet className='text-lg' />
-                Download Report
-              </button>
-            </div>
-
-            {tabs?.[0]?.count > 0 && (
-              <div className='flex flex-col lg:flex-row lg:items-center lg:ml-auto gap-3'>
-                <TaskStatusTabs
-                  tabs= {tabs}
-                  activeTab= {filterStatus}
-                  setActiveTab= {setFilterStatus}
-                />
-
-                <button className='hidden lg:flex download-btn' onClick={handleDownloadReport}>
-                  <LuFileSpreadsheet className='text-lg' />
-                  Download Report
-                </button>
-              </div>
-            )}
-          </div>
-
-          <div className='mt-4 flex items-center gap-2'>
-            <label htmlFor="admin-person-filter" className='text-sm text-gray-600'>Person:</label>
-            <select
-              id="admin-person-filter"
-              value={selectedPerson}
-              onChange={(e) => setSelectedPerson(e.target.value)}
-              className='border border-gray-300 rounded-md px-3 py-1.5 text-sm bg-white'
+            <button 
+              className='flex download-btn shrink-0'
+              onClick={handleDownloadReport}
             >
-              <option value="All">All people</option>
-              {peopleOptions.map((person) => (
-                <option key={person._id} value={person._id}>
-                  {person.name}
-                </option>
-              ))}
-            </select>
+              <LuFileSpreadsheet className='text-lg' />
+              <span className='hidden sm:inline'>Download Report</span>
+              <span className='sm:hidden'>Export</span>
+            </button>
           </div>
 
-          <div className='grid grid-cols-1 md:grid-cols-3 gap-4 mt-4'>
-            {visibleTasks.map((item) => (
+          {allTasks.length > 0 && (
+            <div className='mt-4 bg-white border border-gray-200/70 shadow-sm shadow-gray-100 rounded-xl px-3 sm:px-4 py-2.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3'>
+              <TaskStatusTabs
+                tabs={tabs}
+                activeTab={filterStatus}
+                setActiveTab={setFilterStatus}
+              />
+
+              <PersonFilter
+                id="admin-person-filter"
+                options={peopleOptions}
+                value={selectedPerson}
+                onChange={setSelectedPerson}
+              />
+            </div>
+          )}
+
+          {visibleTasks.length > 0 ? (
+            <div className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 mt-4'>
+              {visibleTasks.map((item) => (
               <TaskCard
                 key = {item._id}
                 title = {item.title}
@@ -305,7 +291,29 @@ const ManageTasks = () => {
                 }}
                 />
             ))}
-          </div>
+            </div>
+          ) : (
+            <div className='mt-6 bg-white border border-gray-200/70 rounded-xl p-8 text-center'>
+              <p className='text-sm font-medium text-gray-700'>No tasks found</p>
+              <p className='text-xs text-gray-500 mt-1'>
+                {selectedPerson !== "All" || filterStatus !== "All"
+                  ? "Try clearing your filters to see more tasks."
+                  : "Tasks you create will appear here."}
+              </p>
+              {(selectedPerson !== "All" || filterStatus !== "All") && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedPerson("All");
+                    setFilterStatus("All");
+                  }}
+                  className='mt-4 card-btn mx-auto'
+                >
+                  Reset Filters
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Fixed Delete Confirmation Modal - Changed onclose to onClose */}
