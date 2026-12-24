@@ -6,7 +6,15 @@ import { API_Paths } from '../../utils/apiPaths';
 import { LuFileSpreadsheet } from 'react-icons/lu';
 import TaskStatusTabs from '../../components/TaskStatusTabs';
 import PersonFilter from '../../components/PersonFilter';
+import DateFilter from '../../components/DateFilter';
 import TaskCard from '../../components/Cards/TaskCard';
+import {
+  formatDateFilterLabel,
+  getAvailableYears,
+  getDefaultDateFilter,
+  isDefaultDateFilter,
+  matchesDateFilter,
+} from '../../utils/dateFilter';
 import toast from 'react-hot-toast';
 import Modal from '../../components/Modal';
 import DeleteAlert from '../../components/layouts/DeleteAlert';
@@ -16,6 +24,7 @@ const ManageTasks = () => {
   const [allTasks, setAllTasks] = useState([]);
   const [filterStatus, setFilterStatus] = useState("All");
   const [selectedPerson, setSelectedPerson] = useState("All");
+  const [dateFilter, setDateFilter] = useState(getDefaultDateFilter);
   
   // States for delete confirmation
   const [openDeleteAlert, setOpenDeleteAlert] = useState(false);
@@ -183,6 +192,9 @@ const ManageTasks = () => {
     }
   }, [location.state]);
 
+  // Available years for the month/year dropdowns.
+  const availableYears = getAvailableYears(allTasks, dateFilter.year);
+
   // Build a sorted list of unique assigned people across all tasks.
   const peopleMap = new Map();
   allTasks.forEach((task) => {
@@ -196,12 +208,21 @@ const ManageTasks = () => {
     a.name.localeCompare(b.name)
   );
 
-  // Filter by selected person first so status tab counts reflect that person.
-  const personFilteredTasks = allTasks.filter(
+  // Filter by creation date first, then selected person, so status counts reflect both.
+  const dateFilteredTasks = allTasks.filter((task) =>
+    matchesDateFilter(task.createdAt, dateFilter)
+  );
+
+  const personFilteredTasks = dateFilteredTasks.filter(
     (task) =>
       selectedPerson === "All" ||
       task.assignedTo?.some((user) => user?._id === selectedPerson)
   );
+
+  const isAnyFilterActive =
+    selectedPerson !== "All" ||
+    filterStatus !== "All" ||
+    !isDefaultDateFilter(dateFilter);
 
   const tabs = [
     { label: "All", count: personFilteredTasks.length },
@@ -241,18 +262,27 @@ const ManageTasks = () => {
           </div>
 
           {allTasks.length > 0 && (
-            <div className='mt-4 bg-white border border-gray-200/70 shadow-sm shadow-gray-100 rounded-xl px-3 sm:px-4 py-2.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3'>
-              <TaskStatusTabs
-                tabs={tabs}
-                activeTab={filterStatus}
-                setActiveTab={setFilterStatus}
-              />
+            <div className='mt-4 bg-white border border-gray-200/70 shadow-sm shadow-gray-100 rounded-xl px-3 sm:px-4 py-2.5 flex flex-col gap-2.5'>
+              <div className='flex flex-col md:flex-row md:items-center md:justify-between gap-3'>
+                <TaskStatusTabs
+                  tabs={tabs}
+                  activeTab={filterStatus}
+                  setActiveTab={setFilterStatus}
+                />
 
-              <PersonFilter
-                id="admin-person-filter"
-                options={peopleOptions}
-                value={selectedPerson}
-                onChange={setSelectedPerson}
+                <PersonFilter
+                  id="admin-person-filter"
+                  options={peopleOptions}
+                  value={selectedPerson}
+                  onChange={setSelectedPerson}
+                />
+              </div>
+
+              <DateFilter
+                idPrefix="admin-date-filter"
+                value={dateFilter}
+                onChange={setDateFilter}
+                years={availableYears}
               />
             </div>
           )}
@@ -296,21 +326,39 @@ const ManageTasks = () => {
             <div className='mt-6 bg-white border border-gray-200/70 rounded-xl p-8 text-center'>
               <p className='text-sm font-medium text-gray-700'>No tasks found</p>
               <p className='text-xs text-gray-500 mt-1'>
-                {selectedPerson !== "All" || filterStatus !== "All"
-                  ? "Try clearing your filters to see more tasks."
+                {allTasks.length > 0
+                  ? `No tasks created in ${formatDateFilterLabel(dateFilter)}${
+                      selectedPerson !== "All" || filterStatus !== "All"
+                        ? " matching your selected filters"
+                        : ""
+                    }.`
                   : "Tasks you create will appear here."}
               </p>
-              {(selectedPerson !== "All" || filterStatus !== "All") && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedPerson("All");
-                    setFilterStatus("All");
-                  }}
-                  className='mt-4 card-btn mx-auto'
-                >
-                  Reset Filters
-                </button>
+              {allTasks.length > 0 && (
+                <div className='mt-4 flex flex-wrap items-center justify-center gap-2'>
+                  {dateFilter.mode !== "all" && (
+                    <button
+                      type="button"
+                      onClick={() => setDateFilter({ ...dateFilter, mode: "all" })}
+                      className='card-btn'
+                    >
+                      View All Dates
+                    </button>
+                  )}
+                  {isAnyFilterActive && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedPerson("All");
+                        setFilterStatus("All");
+                        setDateFilter(getDefaultDateFilter());
+                      }}
+                      className='card-btn'
+                    >
+                      Reset Filters
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           )}
