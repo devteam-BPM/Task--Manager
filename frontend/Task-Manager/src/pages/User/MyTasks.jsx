@@ -15,6 +15,7 @@ const ManageTasks = () => {
   const [allTasks, setAllTasks] = useState([]);
   const [tabs, setTabs] = useState([]);
   const [filterStatus, setFilterStatus] = useState("All");
+  const [selectedPerson, setSelectedPerson] = useState("All");
   
   // States for delete confirmation
   const [openDeleteAlert, setOpenDeleteAlert] = useState(false);
@@ -195,6 +196,28 @@ const ManageTasks = () => {
     }
   }, [location.state, filterStatus]);
 
+  // Build a sorted list of unique assigned people for the filter dropdown.
+  const peopleMap = new Map();
+  allTasks.forEach((task) => {
+    task.assignedTo?.forEach((user) => {
+      if (user?._id && user?.name && !peopleMap.has(user._id)) {
+        peopleMap.set(user._id, { _id: user._id, name: user.name });
+      }
+    });
+  });
+  const peopleOptions = Array.from(peopleMap.values()).sort((a, b) =>
+    a.name.localeCompare(b.name)
+  );
+
+  // Filter by selected person, then sort newest first.
+  const visibleTasks = allTasks
+    .filter(
+      (task) =>
+        selectedPerson === "All" ||
+        task.assignedTo?.some((user) => user?._id === selectedPerson)
+    )
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
   return (
     <DashboardLayout activeMenu="Manage Tasks">
         <div className='my-5'>
@@ -227,8 +250,25 @@ const ManageTasks = () => {
             )}
           </div>
 
+          <div className='mt-4 flex items-center gap-2'>
+            <label htmlFor="user-person-filter" className='text-sm text-gray-600'>Person:</label>
+            <select
+              id="user-person-filter"
+              value={selectedPerson}
+              onChange={(e) => setSelectedPerson(e.target.value)}
+              className='border border-gray-300 rounded-md px-3 py-1.5 text-sm bg-white'
+            >
+              <option value="All">All people</option>
+              {peopleOptions.map((person) => (
+                <option key={person._id} value={person._id}>
+                  {person.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div className='grid grid-cols-1 md:grid-cols-3 gap-4 mt-4'>
-            {allTasks?.map((item, index) => (
+            {visibleTasks.map((item) => (
               <TaskCard
                 key = {item._id}
                 title = {item.title}
@@ -240,7 +280,7 @@ const ManageTasks = () => {
                 progress = {item.progress}
                 createdAt = {item.createdAt}
                 dueDate = {item.dueDate}
-                assignedTo = {item.assignedTo?.map((user) => user.profileImageUrl)}
+                assignedTo = {item.assignedTo?.map((user) => user?.name).filter(Boolean)}
                 attachmentCount = {item.attachments?.length || 0}
                 completedTodoCount = {item.completedTodoCount || 0}
                 todoChecklist = {item.todoChecklist || []}

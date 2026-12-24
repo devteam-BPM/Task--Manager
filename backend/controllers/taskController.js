@@ -16,9 +16,9 @@ const getTasks = async (req, res) => {
         let tasks;
 
         if (req.user.role === 'admin') {
-            tasks = await Task.find(filter).populate('assignedTo', "name email profileImageUrl");
+            tasks = await Task.find(filter).sort({ createdAt: -1 }).populate('assignedTo', "name email profileImageUrl");
         } else {
-            tasks = await Task.find({ assignedTo: req.user._id, ...filter }).populate('assignedTo', "name email profileImageUrl");
+            tasks = await Task.find({ assignedTo: req.user._id, ...filter }).sort({ createdAt: -1 }).populate('assignedTo', "name email profileImageUrl");
         }
 
         // Add completed todoChecklist count to each task
