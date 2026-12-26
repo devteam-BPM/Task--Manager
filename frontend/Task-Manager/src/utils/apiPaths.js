@@ -34,7 +34,17 @@ export const API_Paths = {
         EXPORT_TASKS: "/api/reports/export/tasks", // Export tasks report as an Excel File
         EXPORT_USERS: "/api/reports/export/users", // Export users report as an Excel File
     },
+//     IMAGE: {
+//         UPLOAD_IMAGE: "/api/auth/upload-image", // Upload an image (Admin or Member)
+//     }
+// }
     IMAGE: {
         UPLOAD_IMAGE: "/api/auth/upload-image", // Upload an image (Admin or Member)
+    },
+    FLAGS: {
+        GET_FLAG_USERS: "/api/flags/users", // Names + IDs for the "who to flag" dropdown (any logged-in user)
+        GET_ALL_FLAGS: "/api/flags", // Get all flags (reason only for admin)
+        ADD_FLAG: "/api/flags", // Add a green/red flag (any logged-in user)
+        DELETE_FLAG: (flagId) => `/api/flags/${flagId}`, // Delete a flag (Admin only)
     }
 }

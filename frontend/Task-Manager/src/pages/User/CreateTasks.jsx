@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import DashboardLayout from '../../components/layouts/DashboardLayout'
-import { PRIORITY_DATA, PROJECT_DATA, DOMAIN_DATA } from '../../utils/data'
+// import { PRIORITY_DATA, PROJECT_DATA, DOMAIN_DATA } from '../../utils/data'
+import { PRIORITY_DATA, PROJECT_DATA, ACTIVE_PROJECT_DATA, DOMAIN_DATA } from '../../utils/data'
 import axiosInstance from '../../utils/axiosInstance'
 import { API_Paths } from '../../utils/apiPaths'
 import toast from 'react-hot-toast'
@@ -265,6 +266,18 @@ React.useEffect(() => {
 
   };
 
+    // Dropdown options: active projects, plus the task's current project if it is old/hidden/custom
+  const projectOptions = [...ACTIVE_PROJECT_DATA];
+  if (
+    taskData.projectName &&
+    !projectOptions.some((p) => p.value === taskData.projectName) &&
+    !showCustomProjectInput
+  ) {
+    const oldProject = PROJECT_DATA.find((p) => p.value === taskData.projectName);
+    projectOptions.push(
+      oldProject || { label: taskData.projectName, value: taskData.projectName }
+    );
+  }
   return (
     <DashboardLayout activeMenu= "Create Task">
       <div className='mt-5'>
@@ -311,7 +324,7 @@ React.useEffect(() => {
                 </label>
 
                 <SelectDropdown
-                    options={PROJECT_DATA}
+                    options={projectOptions}
                     value={taskData.projectName}
                     onChange={(value) => handleProjectNameChange(value)}
                     placeholder= "Select Project Name"

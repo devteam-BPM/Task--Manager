@@ -6,6 +6,7 @@ import { connectDB } from './config/db.js';
 import authRoutes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import taskRoutes from './routes/taskRoutes.js';
+import flagRoutes from './routes/flagRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
 //import socialRoutes from './routes/socialRoutes.js';
 import path from 'path';
@@ -69,6 +70,7 @@ app.get('/', (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/tasks", taskRoutes);
+app.use("/api/flags", flagRoutes);
 app.use("/api/reports", reportRoutes);
 //app.use("/api/socials", socialRoutes);
 

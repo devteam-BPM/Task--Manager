@@ -12,6 +12,7 @@ import { LuArrowRight } from 'react-icons/lu'
 import TaskListTable from '../../components/TaskListTable.jsx'
 import CustomPieChart from '../../components/Charts/CustomPieChart.jsx'
 import CustomBarChart from '../../components/Charts/CustomBarChart.jsx'
+import FlagSection from '../../components/FlagSection.jsx'
 
 const COLORS = ["#6D11AF", "#00B8DB", "#7BCE00"];
 
@@ -152,6 +153,7 @@ const Dashboard = () => {
         </div>
       </div>
 
+      <FlagSection /> 
       {/* Recent Tasks Table - Full Width */}
       <div className='w-full my-3 md:my-6'>
         <div className='card'>

@@ -99,17 +99,47 @@ export const STATUS_DATA = [
     { label: "Completed", value: "Completed" }
 ]
 
+// export const PROJECT_DATA = [
+//   { label: "Dashboard", value: "Dashboard" },
+//   { label: "BPM-Internal", value: "BPM-Internal" },
+//   { label: "Hemali", value: "Hemali" },
+//   { label: "NutriByte", value: "NutriByte" },
+//   { label: "SKIDS", value: "SKIDS" },
+//   { label: "GreyBrain", value: "GreyBrain" },
+//   { label: "Santaan", value: "Santaan" },
+//   { label: "IIHMR", value: "IIHMR" },
+//   {label: "Other", value: "Other"}
+// ];
+// Full list of every project that has ever existed.
+// Old projects stay here (hidden: true) so old tasks can still show their project name.
 export const PROJECT_DATA = [
-  { label: "Dashboard", value: "Dashboard" },
-  { label: "BPM-Internal", value: "BPM-Internal" },
-  { label: "Hemali", value: "Hemali" },
-  { label: "NutriByte", value: "NutriByte" },
-  { label: "SKIDS", value: "SKIDS" },
-  { label: "GreyBrain", value: "GreyBrain" },
-  { label: "Santaan", value: "Santaan" },
-  { label: "IIHMR", value: "IIHMR" },
-  {label: "Other", value: "Other"}
+  // Active projects (shown in the dropdown)
+  { label: "Dahej Clinic", value: "Dahej Clinic" },
+  { label: "Prashanti Clinic", value: "Prashanti Clinic" },
+  { label: "Bbsr Screenings", value: "Bbsr Screenings" },
+  { label: "Solapur Digitisation", value: "Solapur Digitisation" },
+  { label: "AI Classes", value: "AI Classes" },
+  { label: "Social Media", value: "Social Media" },
+  { label: "Newsletter", value: "Newsletter" },
+  { label: "Internal", value: "Internal" },
+  { label: "Hiring", value: "Hiring" },
+  { label: "BD", value: "BD" },
+  { label: "AI Screener", value: "AI Screener" },
+  { label: "Other", value: "Other" },
+
+  // Old projects (hidden from the dropdown, but still exist)
+  { label: "Dashboard", value: "Dashboard", hidden: true },
+  { label: "BPM-Internal", value: "BPM-Internal", hidden: true },
+  { label: "Hemali", value: "Hemali", hidden: true },
+  { label: "NutriByte", value: "NutriByte", hidden: true },
+  { label: "SKIDS", value: "SKIDS", hidden: true },
+  { label: "GreyBrain", value: "GreyBrain", hidden: true },
+  { label: "Santaan", value: "Santaan", hidden: true },
+  { label: "IIHMR", value: "IIHMR", hidden: true },
 ];
+
+// Only the projects that should appear in the dropdown
+export const ACTIVE_PROJECT_DATA = PROJECT_DATA.filter((p) => !p.hidden);
 
 export const DOMAIN_DATA = [
   { label: "IT & Technical", value: "IT & Technical" },
